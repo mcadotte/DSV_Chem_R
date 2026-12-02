@@ -1,0 +1,91 @@
+# Community analyses ####
+#### Metabolite PCA ####
+### Setup and run PCAs
+
+source("01_data_import.R")
+
+AvgChem$ID<-paste(AvgChem$Site,AvgChem$Plot,sep="_")
+
+
+com_tmp<-com2020[,c("ID","Pct","Species")]
+com_mat<-sample2matrix(com_tmp)
+com_mat<-com_mat[,2:ncol(com_mat)]
+
+##without DSV
+com_mat_ND<-com_mat[,names(com_mat)!="VIRO"]
+
+##match to chem data
+AvgChem<-AvgChem[AvgChem$ID!="U12_P07",]
+com_mat_ND2<-na.omit(com_mat[match(row.names(com_mat),AvgChem$ID),])
+
+#do PCA on chemicals
+pca_c<-pca(AvgChem[,4:7],scale=TRUE)
+summary(pca_c)
+pca_c$CA
+
+
+
+##add invasion and chemical PC axes to chem dat
+AvgChem_inv<-AvgChem
+VIRO<-com_mat$VIRO
+names(VIRO)<-row.names(com_mat)
+AvgChem_inv$DSV<-na.omit(com_mat$VIRO[match(names(VIRO),AvgChem$ID)])
+AvgChem_inv$PC1<-pca_c$CA$u[,1]
+AvgChem_inv$PC2<-pca_c$CA$u[,2]
+
+#add habitat
+AvgChem_inv$Habitat<-"Understory"
+AvgChem_inv$Habitat[grep("M",AvgChem_inv$Site)]<-"Meadow"
+
+chem_pca<-envfit(pca_c~DSV+Habitat,data=AvgChem_inv)
+chem_pca
+
+#### DSV histogram ####
+hst<-ggplot(as.data.frame(VIRO), aes(x = VIRO)) +
+  geom_histogram(bins = 20, color = "black", fill = "#bd7217") +
+  labs(x = expression(paste(italic("V.rossicum")," percent cover")), 
+    y = "Frequency") +
+  theme_minimal(base_size = 14)
+
+# ggsave("out/DSV_hist.pdf", plot = hst, width = 7, height = 5)
+
+
+#### RDA ####
+
+DSVRDA<-rda(com_mat_ND2~PC1+PC2+DSV+Habitat,data=AvgChem_inv)
+anova(DSVRDA, by="term")
+RsquareAdj(DSVRDA)
+
+DSVRDA2<-rda(com_mat_ND2~Seco_PIA+Antofine+Dehydroantofine+
+              Hydroxylated_PIA+DSV+Habitat,data=AvgChem_inv)
+anova(DSVRDA2, by="term")
+RsquareAdj(DSVRDA2)
+
+sites <- scores(DSVRDA, display = "sites", scaling = 2) |>
+  as.data.frame() |>
+  mutate(Habitat = AvgChem_inv$Habitat)
+
+vars <- scores(DSVRDA, display = "bp", scaling = 2) |>
+  as.data.frame()
+
+vars2 <- vars[c("PC1", "PC2","DSV"), , drop = FALSE]
+
+mult <- ordiArrowMul(DSVRDA, display = "bp", scaling = 2)
+vars2 <- vars2 * mult*2.5
+
+com_ord<-ggplot(sites, aes(x = RDA1, y = RDA2, color = Habitat)) +
+  geom_point(size = 3) +
+  stat_ellipse(aes(fill = Habitat),geom = "polygon", alpha = 0.15,
+               linewidth = 0.8, show.legend = FALSE) +
+  geom_segment(data = vars2,aes(x = 0, y = 0, xend = RDA1, 
+                                yend = RDA2),inherit.aes = FALSE,
+               arrow = arrow(length = unit(0.25, "cm")),
+               linewidth = 0.8) +
+  geom_text(data = vars2, aes(x = RDA1, y = RDA2, 
+                              label = rownames(vars2)),inherit.aes = FALSE,
+            hjust = 1.1, vjust = 1.1) +
+  scale_colour_manual(aesthetics = c("colour", "fill"), values = habitat_colours) +
+  theme_minimal() +
+  labs(x = "RDA1", y = "RDA2")
+
+# ggsave("out/Com_ord.pdf", plot = com_ord, width = 7, height = 5)
