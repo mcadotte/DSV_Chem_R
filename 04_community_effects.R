@@ -137,7 +137,7 @@ SEM_for_h<- ggplot(aes(x = effect, y = reorder(predictor, effect),
 
 
 #without habitat
-sem_mod <- psem(
+sem_mod2 <- psem(
   
   lmer(Seco_PIA ~ VIRO + (1 | Site), data = com_dat_chem),
   
@@ -159,31 +159,31 @@ sem_mod <- psem(
   Dehydroantofine %~~% Hydroxylated_PIA
 )
 
-summary(sem_mod)
+summary(sem_mod2)
 
 set.seed(123)
 
-boot_sem <- bootEff(sem_mod,R = 1000,ran.eff = "Site")
+boot_sem2 <- bootEff(sem_mod2,R = 1000,ran.eff = "Site")
 
-sem_eff <- semEff(boot_sem,predictors = "VIRO")
+sem_eff2 <- semEff(boot_sem2,predictors = "VIRO")
 
-summary(sem_eff)
+summary(sem_eff2)
 
-getDirEffTable(sem_eff, responses = "Rich")
-getIndEffTable(sem_eff, responses = "Rich")
-getTotEffTable(sem_eff, responses = "Rich")
-getMedEffTable(sem_eff, responses = "Rich")
+getDirEffTable(sem_eff2, responses = "Rich")
+getIndEffTable(sem_eff2, responses = "Rich")
+getTotEffTable(sem_eff2, responses = "Rich")
+getMedEffTable(sem_eff2, responses = "Rich")
 
 quartz()
-plot(sem_mod,ns_dashed=TRUE)
+plot(sem_mod2,ns_dashed=TRUE)
 
 
-eff_plot <- getEffTable(sem_eff, responses = "Rich")
+eff_plot2 <- getEffTable(sem_eff, responses = "Rich")
 
-eff_plot
+eff_plot2
 
-SEM_for<- ggplot(aes(x = effect, y = reorder(predictor, effect),
-  xmin = lower_ci, xmax = upper_ci), data=eff_plot) +
+SEM_for2<- ggplot(aes(x = effect, y = reorder(predictor, effect),
+  xmin = lower_ci, xmax = upper_ci), data=eff_plot2) +
   geom_vline(xintercept = 0,linetype = "dashed") +
   geom_errorbarh(height = 0.15) +
   geom_point(size = 3) +
@@ -194,5 +194,5 @@ SEM_for<- ggplot(aes(x = effect, y = reorder(predictor, effect),
   labs( x = "Standardized effect",y = NULL) +
   theme_minimal(base_size = 15)+
   theme(axis.text.x = element_text(size = 10))
-# ggsave("SEM_for.pdf", plot = SEM_for, width = 5.5, height = 4)
+# ggsave("out/SEM_for2.pdf", plot = SEM_for2, width = 5.5, height = 4)
 
