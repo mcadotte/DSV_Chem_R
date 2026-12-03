@@ -25,11 +25,13 @@ pca_c$CA
 
 
 
+
+
 ##add invasion and chemical PC axes to chem dat
 AvgChem_inv<-AvgChem
 VIRO<-com_mat$VIRO
 names(VIRO)<-row.names(com_mat)
-AvgChem_inv$DSV<-na.omit(com_mat$VIRO[match(names(VIRO),AvgChem$ID)])
+AvgChem_inv$DSV <- unname(VIRO[AvgChem_inv$ID])
 AvgChem_inv$PC1<-pca_c$CA$u[,1]
 AvgChem_inv$PC2<-pca_c$CA$u[,2]
 
@@ -37,8 +39,34 @@ AvgChem_inv$PC2<-pca_c$CA$u[,2]
 AvgChem_inv$Habitat<-"Understory"
 AvgChem_inv$Habitat[grep("M",AvgChem_inv$Site)]<-"Meadow"
 
-chem_pca<-envfit(pca_c~DSV+Habitat,data=AvgChem_inv)
+chem_pca <- vegan::envfit(
+  as.matrix(AvgChem_inv[, c("PC1", "PC2")]),
+  as.data.frame(AvgChem_inv[, c("DSV", "Habitat")])
+)
 chem_pca
+
+# Scale the fitted vector to the panel without changing its direction.
+dsv_arrow <- as.data.frame(vegan::scores(chem_pca, display = "vectors")["DSV", , drop = FALSE]) |>
+  mutate(across(everything(), ~ .x * 0.8 * min(
+    max(abs(AvgChem_inv$PC1)), max(abs(AvgChem_inv$PC2))
+  )))
+
+chem_ord <- ggplot(AvgChem_inv, aes(x = PC1, y = PC2, colour = Habitat)) +
+  stat_ellipse(aes(fill = Habitat), geom = "polygon", alpha = 0.15,
+               linewidth = 0.8, show.legend = FALSE) +
+  geom_point(size = 3) +
+  geom_segment(data = dsv_arrow, aes(x = 0, y = 0, xend = PC1, yend = PC2),
+    inherit.aes = FALSE, arrow = grid::arrow(length = grid::unit(0.25, "cm")),
+    linewidth = 0.8) +
+  geom_text(data = dsv_arrow, aes(x = PC1, y = PC2), label = "DSV",
+            inherit.aes = FALSE, vjust = -0.5) +
+  scale_colour_manual(aesthetics = c("colour", "fill"), values = habitat_colours) +
+  coord_equal() +
+  theme_minimal() +
+  labs(x = "PC1", y = "PC2")
+
+# ggsave("out/Chem_ord.pdf", plot = chem_ord, width = 7, height = 5)
+
 
 #### DSV histogram ####
 hst<-ggplot(as.data.frame(VIRO), aes(x = VIRO)) +
