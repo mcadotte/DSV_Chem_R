@@ -71,6 +71,7 @@ summary(m_Tr)
 AIC(m_Tr)
 
 
+
 #### SEM ####
 #with habitat
 sem_mod_h <- psem(

@@ -39,14 +39,14 @@ AvgChem_inv$PC2<-pca_c$CA$u[,2]
 AvgChem_inv$Habitat<-"Understory"
 AvgChem_inv$Habitat[grep("M",AvgChem_inv$Site)]<-"Meadow"
 
-chem_pca <- vegan::envfit(
+chem_pca <- envfit(
   as.matrix(AvgChem_inv[, c("PC1", "PC2")]),
   as.data.frame(AvgChem_inv[, c("DSV", "Habitat")])
 )
 chem_pca
 
 # Scale the fitted vector to the panel without changing its direction.
-dsv_arrow <- as.data.frame(vegan::scores(chem_pca, display = "vectors")["DSV", , drop = FALSE]) |>
+dsv_arrow <- as.data.frame(scores(chem_pca, display = "vectors")["DSV", , drop = FALSE]) |>
   mutate(across(everything(), ~ .x * 0.8 * min(
     max(abs(AvgChem_inv$PC1)), max(abs(AvgChem_inv$PC2))
   )))
