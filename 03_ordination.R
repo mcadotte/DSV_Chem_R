@@ -9,14 +9,13 @@ AvgChem$ID<-paste(AvgChem$Site,AvgChem$Plot,sep="_")
 
 com_tmp<-com2020[,c("ID","Pct","Species")]
 com_mat<-sample2matrix(com_tmp)
-com_mat<-com_mat[,2:ncol(com_mat)]
+#com_mat<-com_mat[,2:ncol(com_mat)]
 
 ##without DSV
 com_mat_ND<-com_mat[,names(com_mat)!="VIRO"]
 
-##match to chem data
+
 AvgChem<-AvgChem[AvgChem$ID!="U12_P07",]
-com_mat_ND2<-na.omit(com_mat[match(row.names(com_mat),AvgChem$ID),])
 
 #do PCA on chemicals
 pca_c<-pca(AvgChem[,4:7],scale=TRUE)
@@ -80,14 +79,17 @@ hst<-ggplot(as.data.frame(VIRO), aes(x = VIRO)) +
 
 #### RDA ####
 
+com_mat_ND2<-com_mat_ND[match(AvgChem_inv$ID,row.names(com_mat_ND)),]
+
 DSVRDA<-rda(com_mat_ND2~PC1+PC2+DSV+Habitat,data=AvgChem_inv)
 anova(DSVRDA, by="term")
 RsquareAdj(DSVRDA)
+summary(DSVRDA)
 
-DSVRDA2<-rda(com_mat_ND2~Seco_PIA+Antofine+Dehydroantofine+
-              Hydroxylated_PIA+DSV+Habitat,data=AvgChem_inv)
-anova(DSVRDA2, by="term")
-RsquareAdj(DSVRDA2)
+#DSVRDA2<-rda(com_mat_ND2~Seco_PIA+Antofine+Dehydroantofine+
+ #             Hydroxylated_PIA+DSV+Habitat,data=AvgChem_inv)
+#anova(DSVRDA2, by="term")
+#RsquareAdj(DSVRDA2)
 
 sites <- scores(DSVRDA, display = "sites", scaling = 2) |>
   as.data.frame() |>
@@ -103,16 +105,16 @@ vars2 <- vars2 * mult*2.5
 
 com_ord<-ggplot(sites, aes(x = RDA1, y = RDA2, color = Habitat)) +
   geom_point(size = 3) +
-  stat_ellipse(aes(fill = Habitat),geom = "polygon", alpha = 0.15,
-               linewidth = 0.8, show.legend = FALSE) +
-  geom_segment(data = vars2,aes(x = 0, y = 0, xend = RDA1, 
-                                yend = RDA2),inherit.aes = FALSE,
-               arrow = arrow(length = unit(0.25, "cm")),
-               linewidth = 0.8) +
+  stat_ellipse(aes(fill = Habitat, group = Habitat),type = "norm",
+  level = 0.95,geom = "polygon",alpha = 0.15,
+  linewidth = 0.8,show.legend = FALSE) +
+  geom_segment(data = vars2,aes(x = 0, y = 0, xend = RDA1, yend = RDA2),inherit.aes = FALSE,
+     arrow = arrow(length = unit(0.25, "cm")),linewidth = 0.8) +
   geom_text(data = vars2, aes(x = RDA1, y = RDA2, 
-                              label = rownames(vars2)),inherit.aes = FALSE,
-            hjust = 1.1, vjust = 1.1) +
+      label = rownames(vars2)),inherit.aes = FALSE,hjust = 1.1, vjust = 1.1) +
   scale_colour_manual(aesthetics = c("colour", "fill"), values = habitat_colours) +
+  scale_x_continuous(expand = expansion(mult = c(0.15, 0.05))) +
+  scale_y_continuous(expand = expansion(mult = 0.05)) +
   theme_minimal() +
   labs(x = "RDA1", y = "RDA2")
 

@@ -39,6 +39,9 @@ com2020 <- local({
   )
 })
 
+##remove litter
+com2020<-com2020[com2020$Species != "LITTER",]
+
 AvgChem <- read.csv("data/All chemicals.csv") |>
   filter(Site != "sol") |>
   transmute(Site, Plot = P., Seco_PIA = X352, Antofine = X364,

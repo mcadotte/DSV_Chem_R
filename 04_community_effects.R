@@ -22,6 +22,7 @@ com_dat_chem$Habitat[Hab=="U"]<-"Understory"
 
 m_V <- glmer(Rich ~ VIRO + (1|Site), family = poisson, data = com_dat_chem) 
 summary(m_V)
+anova(m_V)
 AIC(m_V)
 
 #plot this
